@@ -321,8 +321,11 @@ void ActivityManager::goToBrowser() {
   }
 }
 
-void ActivityManager::goToPlugins(bool showOpds) {
-  replaceActivity(std::make_unique<PluginCatalogActivity>(renderer, mappedInput, showOpds, /*rootMode=*/true));
+void ActivityManager::goToPlugins() {
+  // Launched from File transfer: no OPDS row inside the catalog (OPDS is its
+  // own entry there), and rootMode so Back returns Home with the cursor on
+  // File transfer.
+  replaceActivity(std::make_unique<PluginCatalogActivity>(renderer, mappedInput, /*showOpds=*/false, /*rootMode=*/true));
 }
 
 void ActivityManager::goToAnki() {
@@ -375,8 +378,10 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
       initialMenuItem = HomeMenuItem::FILE_BROWSER;
     } else if (activityName == "Library") {
       initialMenuItem = HomeMenuItem::LIBRARY;
-    } else if (activityName == "OpdsBookBrowser" || activityName == "PluginCatalog") {
-      initialMenuItem = HomeMenuItem::OPDS_BROWSER;
+    } else if (activityName == "OpdsBookBrowser" || activityName == "OpdsServerList" ||
+               activityName == "PluginCatalog") {
+      // Both now live in the File transfer menu; land the cursor there.
+      initialMenuItem = HomeMenuItem::FILE_TRANSFER;
     } else if (activityName == "AnkiDecks") {
       initialMenuItem = HomeMenuItem::ANKI_CARDS;
     } else if (activityName == "CrossPointWebServer") {

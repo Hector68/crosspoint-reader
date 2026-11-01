@@ -1,8 +1,6 @@
 #pragma once
-#include <functional>
 #include <vector>
 
-#include "./FileBrowserActivity.h"
 #include "RecentBooksStore.h"
 #include "activities/Activity.h"
 #include "components/CoverGridHomeUi.h"
@@ -17,13 +15,7 @@ class HomeActivity final : public Activity {
   bool recentsLoading = false;
   bool recentsLoaded = false;
   bool firstRenderDone = false;
-  bool hasOpdsServers = false;
-  bool hasPlugins = false;
   bool hasAnkiDecks = false;
-  // The home "library" slot (index 2) shows Plugins when any plugin is
-  // installed, otherwise OPDS. Anki card decks get their own row right after
-  // it. The index converters and the renderer gate on both.
-  bool hasLibrarySlot() const { return hasPlugins || hasOpdsServers; }
   bool hasContinueReading = false;
   bool coverRendered = false;      // Track if cover has been rendered once
   bool coverBufferStored = false;  // Track if cover buffer is stored
@@ -40,18 +32,15 @@ class HomeActivity final : public Activity {
   const HomeMenuItem initialMenuItem;
   const bool cleanInitialRefresh;
 
-  // Menu order: Files, Library, [Plugins/OPDS], [Anki cards], File transfer,
-  // Settings. Recent books precede the menu in selectorIndex.
-  static int menuItemToIndex(HomeMenuItem item, bool slotPresent, bool ankiPresent) {
+  // Menu order: Files, Library, [Anki cards], File transfer, Settings.
+  // Recent books precede the menu in selectorIndex. The OPDS browser and
+  // Plugins are reached from the File transfer menu, not from Home.
+  static int menuItemToIndex(HomeMenuItem item, bool ankiPresent) {
     int i = 0;
     if (item == HomeMenuItem::FILE_BROWSER) return i;
     ++i;
     if (item == HomeMenuItem::LIBRARY) return i;
     ++i;
-    if (slotPresent) {
-      if (item == HomeMenuItem::OPDS_BROWSER) return i;
-      ++i;
-    }
     if (ankiPresent) {
       if (item == HomeMenuItem::ANKI_CARDS) return i;
       ++i;
@@ -62,13 +51,11 @@ class HomeActivity final : public Activity {
     return 0;
   }
 
-  // Convert menu index to HomeMenuItem (used in loop). The shared slot stands
-  // for the Plugins catalog when plugins are enabled, otherwise OPDS.
-  static HomeMenuItem indexToMenuItem(int idx, bool slotPresent, bool ankiPresent) {
+  // Convert menu index to HomeMenuItem (used in loop).
+  static HomeMenuItem indexToMenuItem(int idx, bool ankiPresent) {
     int i = 0;
     if (idx == i++) return HomeMenuItem::FILE_BROWSER;
     if (idx == i++) return HomeMenuItem::LIBRARY;
-    if (slotPresent && idx == i++) return HomeMenuItem::OPDS_BROWSER;
     if (ankiPresent && idx == i++) return HomeMenuItem::ANKI_CARDS;
     if (idx == i++) return HomeMenuItem::FILE_TRANSFER;
     if (idx == i) return HomeMenuItem::SETTINGS_MENU;
@@ -79,8 +66,6 @@ class HomeActivity final : public Activity {
   void onLibraryOpen();
   void onSettingsOpen();
   void onFileTransferOpen();
-  void onOpdsBrowserOpen();
-  void onPluginsOpen();
   void onAnkiOpen();
 
   int getMenuItemCount() const;

@@ -62,5 +62,5 @@ with an image); `sample-export.tsv` next to it shows the input format.
 | Right | “I know” |
 | Left | “I don't know” |
 
-The deck list contains only decks; *Plugins* and *OPDS Browser* stay in the
-home menu's shared library slot.
+The deck list contains only decks; *OPDS Browser* and *Plugins* are rows in the
+**File transfer** menu.

@@ -12,6 +12,8 @@
 > - **Anki flashcards** — review vocabulary decks on the device (Xteink X3/X4). Decks are plain files on
 >   the SD card, so adding one needs no firmware rebuild. Full format, install steps and limits:
 >   **[docs/anki-cards.md](docs/anki-cards.md)**.
+> - **Home menu**: Anki cards get their own row. The **OPDS browser** and **Plugins** moved to
+>   **File transfer** menu, so Home stays short and service entries sit together.
 > - The schedule is counted in **deck visits**, not days: the X4 has no RTC and nothing seeds the system
 >   clock, so a day-based interval would leave every card permanently due. A card answered "I know" is
 >   parked for N visits (default 4, configurable in Settings → Reader → *Anki: pause "I know" cards*).

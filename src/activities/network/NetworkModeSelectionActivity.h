@@ -4,13 +4,20 @@
 
 #include "activities/UiListActivity.h"
 
-enum class NetworkMode { JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOTSPOT, USB_DRIVE };
+enum class NetworkMode { JOIN_NETWORK, CONNECT_CALIBRE, CREATE_HOTSPOT, USB_DRIVE, OPDS_BROWSER, PLUGINS };
 
 /**
  * NetworkModeSelectionActivity presents the user with a choice:
  * - "Join a Network" - Connect to an existing WiFi network (STA mode)
  * - "Connect to Calibre" - Use Calibre wireless device transfers
  * - "Create Hotspot" - Create an Access Point that others can connect to (AP mode)
+ * - "USB Drive" - expose the SD card as USB mass storage
+ * - "OPDS Browser" - open the OPDS browser
+ * - "Plugins" - open the plugin picker (Installed plugins / Plugin Hub)
+ *
+ * The last two are not network modes: the File transfer menu is where the
+ * reader reaches services that need Wi-Fi. Both screens bring Wi-Fi up
+ * themselves.
  *
  * The onModeSelected callback is called with the user's choice.
  * The onCancel callback is called if the user presses back.
@@ -22,10 +29,12 @@ class NetworkModeSelectionActivity final : public UiListActivity {
   explicit NetworkModeSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
 
 #if FREEINK_CAP_USB_MSC
-  static constexpr int MENU_ITEM_COUNT = 4;
+  static constexpr int NETWORK_ROW_COUNT = 4;
 #else
-  static constexpr int MENU_ITEM_COUNT = 3;
+  static constexpr int NETWORK_ROW_COUNT = 3;
 #endif
+  // Two service rows follow the network modes: OPDS browser and Plugins.
+  static constexpr int MENU_ITEM_COUNT = NETWORK_ROW_COUNT + 2;
 
   void onModeSelected(NetworkMode mode);
   void onCancel();

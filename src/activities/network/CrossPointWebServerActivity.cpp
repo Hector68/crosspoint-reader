@@ -136,6 +136,19 @@ void CrossPointWebServerActivity::onExit() {
 }
 
 void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) {
+  // OPDS and Plugins are rows in this menu but not network modes. Both replace
+  // this screen and bring Wi-Fi up themselves when they need it, so no network
+  // setup happens here. WiFi is down at this point, so onExit() will not
+  // restart the device.
+  if (mode == NetworkMode::OPDS_BROWSER) {
+    activityManager.goToBrowser();
+    return;
+  }
+  if (mode == NetworkMode::PLUGINS) {
+    activityManager.goToPlugins();
+    return;
+  }
+
   // Join Network brings up WiFi + the web server + TLS relays, whose working set
   // needs a large *contiguous* block. After reading/browsing the heap is
   // fragmented enough that tight boards (X3) abort mid-activation. Reboot once

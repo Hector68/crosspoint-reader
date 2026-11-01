@@ -111,8 +111,9 @@ references out of the field text into the third field.
 
 ## Using it on the device
 
-Home → **Anki cards** (its own row, shown only when a deck exists; the
-*Plugins*/*OPDS* slot stays where it is) → pick a deck → review.
+Home → **Anki cards** (its own row, shown only when a deck exists) → pick a
+deck → review. The OPDS browser and Plugins are in the **File transfer** menu,
+not on Home.
 
 | button | action |
 | --- | --- |
@@ -130,8 +131,8 @@ touching the schedule — it counts at the stored visit counter + 1, which is th
 visit `beginSession()` is about to hand out — so opening the list never advances a
 deck. The bracketed number introduces no translatable string of its own.
 
-The deck list contains only decks. *Plugins* and *OPDS Browser* remain in the
-home menu's shared library slot, so neither is displaced by Anki.
+The deck list contains only decks. *OPDS Browser* and *Plugins* are rows in the
+**File transfer** menu, so neither is displaced by Anki.
 
 ## Scheduling (device side, counted in deck visits)
 
@@ -187,8 +188,10 @@ Anki feature. The change set is deliberately additive:
 * touched files: `src/activities/ActivityManager.{h,cpp}` (menu item +
   `goToAnki()`), `src/activities/home/HomeActivity.{h,cpp}` (the Anki row),
   `src/components/CoverGridHomeUi.{h,cpp}` (the Anki tab),
-  `src/CrossPointSettings.h` + `src/SettingsList.cpp` (the pause setting),
-  `src/activities/boot_sleep/BootActivity.cpp` (fork name),
+  `src/activities/network/NetworkModeSelectionActivity.{h,cpp}` and
+  `src/activities/network/CrossPointWebServerActivity.cpp` (OPDS + Plugins rows
+  in File transfer), `src/CrossPointSettings.h` + `src/SettingsList.cpp` (the
+  pause setting), `src/activities/boot_sleep/BootActivity.cpp` (fork name),
   `lib/I18n/translations/english.yaml` (new `STR_*` keys);
 * new i18n keys: `STR_ANKI_CARDS`, `STR_NO_CARDS_FOUND`, `STR_N_CARDS`,
   `STR_FLIP`, `STR_KNOW`, `STR_DONT_KNOW`, `STR_CARD_N_OF_M`,
@@ -198,8 +201,10 @@ Anki feature. The change set is deliberately additive:
   other languages fall back to English until the keys are translated).
 
 To re-apply on a newer upstream tree: copy the *new files* back as-is, then
-re-make the small edits listed above. `HomeActivity` keeps Anki as a separate
-row after the Plugins/OPDS slot; `CoverGridHomeUi` mirrors it as an extra tab.
+re-make the small edits listed above. `HomeActivity` shows Anki as a row of its
+own; `CoverGridHomeUi` mirrors it as an extra tab. OPDS Browser and Plugins are
+rows in `NetworkModeSelectionActivity`, routed by `CrossPointWebServerActivity`,
+and `ActivityManager::goHome()` sends their cursor back to File transfer.
 Build and check with:
 
 ```sh

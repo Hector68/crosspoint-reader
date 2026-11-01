@@ -10,7 +10,6 @@
 
 #include "MappedInputManager.h"
 #include "UITheme.h"
-#include "icons/blocks.h"
 #include "icons/book.h"
 #include "icons/folder.h"
 #include "icons/library.h"
@@ -30,9 +29,8 @@ constexpr int COVER_ROW_EXTRA_HEIGHT = 8;
 CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer)
     : UiAppHost(renderer), coverCache(renderer), renderer(renderer) {}
 
-void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, bool slot, bool anki, bool continuing) {
+void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, bool anki, bool continuing) {
   books = &recent;
-  hasSlot = slot;
   hasAnki = anki;
   hasContinueReading = continuing;
   if (!recent.empty()) coverCache.begin();
@@ -284,16 +282,13 @@ void CoverGridHomeUi::drawGrid(UiScreen& screen) {
 }
 
 void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
-  // Menu order: Files, Library, Plugins/OPDS slot, Anki cards, Transfer, Settings.
-  // Optional entries are skipped, and the present ones pack together, so a tab's
-  // ordinal is also its menu index.
-  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon,         BlocksIcon,
-                                             BookIcon,   TransferIcon,      Settings2Icon};
-  static constexpr bool OPTIONAL[] = {false, false, true, true, false, false};
+  // Menu order: Files, Library, [Anki cards], File transfer, Settings.
+  // The optional Anki entry is skipped when there are no decks, and the
+  // present tabs pack together, so a tab's ordinal is also its menu index.
+  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon, BookIcon, TransferIcon, Settings2Icon};
   int count = 0;
-  for (int i = 0; i < 6; ++i) {
-    if (i == 2 && !hasSlot) continue;
-    if (i == 3 && !hasAnki) continue;
+  for (int i = 0; i < 5; ++i) {
+    if (i == 2 && !hasAnki) continue;
     tabIcons[count] = ICONS[i];
     auto& tab = tabItems[count];
     tab.value = books->size() + count;

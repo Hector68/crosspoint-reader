@@ -10,6 +10,19 @@
 namespace fui = freeink::ui;
 
 namespace {
+// Row order. The mapping is explicit rather than a cast from the row index
+// because the USB row only exists in builds with USB MSC support, and the last
+// two rows are services, not network modes.
+constexpr NetworkMode menuModes[NetworkModeSelectionActivity::MENU_ITEM_COUNT] = {
+    NetworkMode::JOIN_NETWORK,
+    NetworkMode::CONNECT_CALIBRE,
+    NetworkMode::CREATE_HOTSPOT,
+#if FREEINK_CAP_USB_MSC
+    NetworkMode::USB_DRIVE,
+#endif
+    NetworkMode::OPDS_BROWSER,
+    NetworkMode::PLUGINS,
+};
 constexpr StrId menuItems[NetworkModeSelectionActivity::MENU_ITEM_COUNT] = {
     StrId::STR_JOIN_NETWORK,
     StrId::STR_CALIBRE_WIRELESS,
@@ -17,8 +30,11 @@ constexpr StrId menuItems[NetworkModeSelectionActivity::MENU_ITEM_COUNT] = {
 #if FREEINK_CAP_USB_MSC
     StrId::STR_USB_DRIVE,
 #endif
+    StrId::STR_OPDS_BROWSER,
+    StrId::STR_PLUGINS,
 };
-constexpr StrId menuDescs[NetworkModeSelectionActivity::MENU_ITEM_COUNT] = {
+// Only the network modes carry a description; the service rows stay one-line.
+constexpr StrId menuDescs[NetworkModeSelectionActivity::NETWORK_ROW_COUNT] = {
     StrId::STR_JOIN_DESC,
     StrId::STR_CALIBRE_DESC,
     StrId::STR_HOTSPOT_DESC,
@@ -33,6 +49,8 @@ constexpr UIIcon menuIcons[NetworkModeSelectionActivity::MENU_ITEM_COUNT] = {
 #if FREEINK_CAP_USB_MSC
     UIIcon::Usb,
 #endif
+    UIIcon::Book,
+    UIIcon::Plugins,
 };
 }  // namespace
 
@@ -42,7 +60,7 @@ NetworkModeSelectionActivity::NetworkModeSelectionActivity(GfxRenderer& renderer
   for (int i = 0; i < MENU_ITEM_COUNT; i++) {
     fui::ListItem item;
     item.label = I18N.get(menuItems[i]);
-    item.subtitle = I18N.get(menuDescs[i]);
+    if (i < NETWORK_ROW_COUNT) item.subtitle = I18N.get(menuDescs[i]);
     item.icon = listIconFor(menuIcons[i], 32);  // subtitle rows carry the larger icon
     item.actionValue = static_cast<int16_t>(i);
     rowItems_[i] = item;
@@ -59,7 +77,8 @@ void NetworkModeSelectionActivity::activateIndex(const int index) {
   app.clearTapFlash();
   nav.selected = index;
 
-  onModeSelected(static_cast<NetworkMode>(index));
+  if (index < 0 || index >= MENU_ITEM_COUNT) return;  // a stale row must not fire an action
+  onModeSelected(menuModes[index]);
 }
 
 void NetworkModeSelectionActivity::buildScreen(UiScreen& screen) {

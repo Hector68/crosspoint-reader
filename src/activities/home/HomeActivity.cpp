@@ -15,24 +15,22 @@
 
 #include <algorithm>
 #include <cstring>
+#include <functional>
 #include <vector>
 
 #include "CrossPointSettings.h"
-#include "CrossPointState.h"
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
-#include "OpdsServerStore.h"
 #include "RecentBooksStore.h"
 #include "anki/AnkiCards.h"
 #include "components/UITheme.h"
-#include "fontIds.h"
 
 int HomeActivity::getMenuItemCount() const {
   int count = 4;  // File Browser, Library, File transfer, Settings
   if (!recentBooks.empty()) {
     count += recentBooks.size();
   }
-  if (hasLibrarySlot()) {
+  if (hasAnkiDecks) {
     count++;
   }
   return count;
@@ -230,11 +228,6 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
 void HomeActivity::onEnter() {
   Activity::onEnter();
 
-  hasOpdsServers = OPDS_STORE.hasServers();
-  // Plugin System is the global opt-in. Once enabled, expose the Plugins entry
-  // even when no SD plugins are installed yet so Plugin Hub can be installed
-  // from inside the Plugins screen (or users can sideload plugins manually).
-  hasPlugins = SETTINGS.pluginsEnabled != 0;
   hasAnkiDecks = AnkiCardStore::hasAnyDeck();
 
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -248,13 +241,12 @@ void HomeActivity::onEnter() {
   if (coverGridUi) {
     fillCoverGridFromLibrary();
     resolveGridCoverPaths();
-    coverGridUi->begin(recentBooks, hasLibrarySlot(), hasAnkiDecks, hasContinueReading);
+    coverGridUi->begin(recentBooks, hasAnkiDecks, hasContinueReading);
   }
 
   const auto base = static_cast<int>(recentBooks.size());
-  selectorIndex = initialMenuItem == HomeMenuItem::NONE
-                      ? 0
-                      : base + menuItemToIndex(initialMenuItem, hasLibrarySlot(), hasAnkiDecks);
+  selectorIndex =
+      initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, hasAnkiDecks);
 
   // Trigger first update
   requestUpdate();
@@ -315,15 +307,12 @@ void HomeActivity::loop() {
       return;
     }
     const int menuIndex = selectorIndex - static_cast<int>(recentBooks.size());
-    switch (indexToMenuItem(menuIndex, hasLibrarySlot(), hasAnkiDecks)) {
+    switch (indexToMenuItem(menuIndex, hasAnkiDecks)) {
       case HomeMenuItem::FILE_BROWSER:
         onFileBrowserOpen();
         break;
       case HomeMenuItem::LIBRARY:
         onLibraryOpen();
-        break;
-      case HomeMenuItem::OPDS_BROWSER:  // the library slot
-        hasPlugins ? onPluginsOpen() : onOpdsBrowserOpen();
         break;
       case HomeMenuItem::ANKI_CARDS:
         onAnkiOpen();
@@ -535,15 +524,10 @@ void HomeActivity::render(RenderLock&&) {
                                         tr(STR_SETTINGS_TITLE)};
   std::vector<UIIcon> menuIcons = {Folder, Library, Transfer, Settings};
 
-  if (hasLibrarySlot()) {
-    menuItems.insert(menuItems.begin() + 2, hasPlugins ? tr(STR_PLUGINS) : tr(STR_OPDS_BROWSER));
-    menuIcons.insert(menuIcons.begin() + 2, Plugins);
-  }
   if (hasAnkiDecks) {
-    // A card deck gets its own row, so the Plugins/OPDS slot stays reachable.
-    const auto ankiPos = menuItems.begin() + (hasLibrarySlot() ? 3 : 2);
-    menuItems.insert(ankiPos, tr(STR_ANKI_CARDS));
-    menuIcons.insert(menuIcons.begin() + (hasLibrarySlot() ? 3 : 2), Blocks);
+    // Anki cards sit between Library and File transfer.
+    menuItems.insert(menuItems.begin() + 2, tr(STR_ANKI_CARDS));
+    menuIcons.insert(menuIcons.begin() + 2, Blocks);
   }
 
   if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
@@ -587,9 +571,5 @@ void HomeActivity::onLibraryOpen() { activityManager.goToLibrary(); }
 void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
-
-void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
-
-void HomeActivity::onPluginsOpen() { activityManager.goToPlugins(hasOpdsServers); }
 
 void HomeActivity::onAnkiOpen() { activityManager.goToAnki(); }
