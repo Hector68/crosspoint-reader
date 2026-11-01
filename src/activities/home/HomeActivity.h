@@ -19,8 +19,10 @@ class HomeActivity final : public Activity {
   bool firstRenderDone = false;
   bool hasOpdsServers = false;
   bool hasPlugins = false;
+  bool hasAnkiDecks = false;
   // The home "library" slot (index 2) shows Plugins when any plugin is
-  // installed, otherwise OPDS. The index converters gate on its presence.
+  // installed, otherwise OPDS. Anki card decks get their own row right after
+  // it. The index converters and the renderer gate on both.
   bool hasLibrarySlot() const { return hasPlugins || hasOpdsServers; }
   bool hasContinueReading = false;
   bool coverRendered = false;      // Track if cover has been rendered once
@@ -38,27 +40,36 @@ class HomeActivity final : public Activity {
   const HomeMenuItem initialMenuItem;
   const bool cleanInitialRefresh;
 
-  // Convert HomeMenuItem to menu index (used in onEnter)
-  static int menuItemToIndex(HomeMenuItem item, bool hasOpdsUrl) {
+  // Menu order: Files, Library, [Plugins/OPDS], [Anki cards], File transfer,
+  // Settings. Recent books precede the menu in selectorIndex.
+  static int menuItemToIndex(HomeMenuItem item, bool slotPresent, bool ankiPresent) {
     int i = 0;
     if (item == HomeMenuItem::FILE_BROWSER) return i;
     ++i;
     if (item == HomeMenuItem::LIBRARY) return i;
     ++i;
-    if (item == HomeMenuItem::OPDS_BROWSER) return hasOpdsUrl ? i : 0;
-    if (hasOpdsUrl) ++i;
+    if (slotPresent) {
+      if (item == HomeMenuItem::OPDS_BROWSER) return i;
+      ++i;
+    }
+    if (ankiPresent) {
+      if (item == HomeMenuItem::ANKI_CARDS) return i;
+      ++i;
+    }
     if (item == HomeMenuItem::FILE_TRANSFER) return i;
     ++i;
     if (item == HomeMenuItem::SETTINGS_MENU) return i;
     return 0;
   }
 
-  // Convert menu index to HomeMenuItem (used in loop)
-  static HomeMenuItem indexToMenuItem(int idx, bool hasOpdsUrl) {
+  // Convert menu index to HomeMenuItem (used in loop). The shared slot stands
+  // for the Plugins catalog when plugins are enabled, otherwise OPDS.
+  static HomeMenuItem indexToMenuItem(int idx, bool slotPresent, bool ankiPresent) {
     int i = 0;
     if (idx == i++) return HomeMenuItem::FILE_BROWSER;
     if (idx == i++) return HomeMenuItem::LIBRARY;
-    if (hasOpdsUrl && idx == i++) return HomeMenuItem::OPDS_BROWSER;
+    if (slotPresent && idx == i++) return HomeMenuItem::OPDS_BROWSER;
+    if (ankiPresent && idx == i++) return HomeMenuItem::ANKI_CARDS;
     if (idx == i++) return HomeMenuItem::FILE_TRANSFER;
     if (idx == i) return HomeMenuItem::SETTINGS_MENU;
     return HomeMenuItem::NONE;
@@ -70,6 +81,7 @@ class HomeActivity final : public Activity {
   void onFileTransferOpen();
   void onOpdsBrowserOpen();
   void onPluginsOpen();
+  void onAnkiOpen();
 
   int getMenuItemCount() const;
   bool storeCoverBuffer();    // Store frame buffer for cover image

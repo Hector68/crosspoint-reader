@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+// The Anki deck store opens its progress file read-write. The firmware's
+// HalStorage exposes the same flag names (via SdFat), so the fake mirrors them.
 inline constexpr int O_WRONLY = 1, O_CREAT = 2, O_TRUNC = 4, O_APPEND = 8, O_RDWR = 16, O_AT_END = 32;
 
 namespace fake {

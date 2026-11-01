@@ -227,6 +227,14 @@ void SettingsActivity::toggleSelectedSetting() {
     return;
   }
 
+  if (setting.nameId == StrId::STR_ANKI_MIN_SESSIONS) {
+    // A VALUE row only ever steps upward and wraps at the max, so lowering this
+    // one from 4 back to 3 would cost 29 presses. The range is small, which is
+    // what the slider dialog is for; the generic VALUE branch stays untouched.
+    openAnkiMinSessionsPicker();
+    return;
+  }
+
   if (setting.type == SettingType::TOGGLE && setting.valuePtr != nullptr) {
     // Toggle the boolean value using the member pointer
     const bool currentValue = SETTINGS.*(setting.valuePtr);
@@ -462,6 +470,21 @@ void SettingsActivity::openSleepTimeoutPicker() {
       });
 }
 
+void SettingsActivity::openAnkiMinSessionsPicker() {
+  startActivityForResult(
+      std::make_unique<IntervalSelectionActivity>(
+          renderer, mappedInput, "AnkiMinSessionsInterval", StrId::STR_ANKI_MIN_SESSIONS, SETTINGS.ankiMinSessions,
+          CrossPointSettings::MIN_ANKI_MIN_SESSIONS, CrossPointSettings::MAX_ANKI_MIN_SESSIONS, 1, 5,
+          StrId::STR_ANKI_MIN_SESSIONS_VALUE_FORMAT),
+      [this](const ActivityResult& result) {
+        if (!result.isCancelled) {
+          SETTINGS.ankiMinSessions = static_cast<uint8_t>(std::get<IntervalResult>(result.data).value);
+          SETTINGS.saveToFile();
+        }
+        requestUpdate();
+      });
+}
+
 std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
   if (setting.action == SettingAction::HomeButton) return tr(STR_CONFIGURE);
   if (setting.action == SettingAction::Plugins) return SETTINGS.pluginsEnabled ? tr(STR_ENABLED) : tr(STR_DISABLED);
@@ -485,6 +508,13 @@ std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
     return "";
   }
   if (setting.type == SettingType::VALUE && setting.valuePtr != nullptr) {
+    if (setting.nameId == StrId::STR_ANKI_MIN_SESSIONS) {
+      // The unit is a deck visit, not a day: the row must not read like a clock.
+      char valueBuffer[32];
+      snprintf(valueBuffer, sizeof(valueBuffer), tr(STR_ANKI_MIN_SESSIONS_VALUE_FORMAT),
+               static_cast<unsigned int>(SETTINGS.*(setting.valuePtr)));
+      return valueBuffer;
+    }
     if (setting.nameId == StrId::STR_TIME_TO_SLEEP) {
       if (SETTINGS.sleepTimeoutMinutes >= CrossPointSettings::SLEEP_TIMEOUT_NEVER_MINUTES) {
         return tr(STR_SLEEP_NEVER);

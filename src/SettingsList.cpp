@@ -126,6 +126,11 @@ void forEachBaseSetting(SettingVisitor visit, void* context) {
   emit(SettingInfo::Enum(StrId::STR_READER_MENU_STYLE, &CrossPointSettings::readerMenuStyle,
                          {StrId::STR_MENU_STYLE_LIST, StrId::STR_MENU_STYLE_TOOLBAR}, "readerMenuStyle",
                          StrId::STR_CAT_READER));
+  // Anki cards: how many deck visits a card answered "I know" stays out of the
+  // due queue. The X4 has no RTC, so the schedule counts visits, not days.
+  emit(SettingInfo::Value(StrId::STR_ANKI_MIN_SESSIONS, &CrossPointSettings::ankiMinSessions,
+                          {CrossPointSettings::MIN_ANKI_MIN_SESSIONS, CrossPointSettings::MAX_ANKI_MIN_SESSIONS, 1},
+                          "ankiMinSessions", StrId::STR_CAT_READER));
   // --- Controls ---
 #if FREEINK_CAP_HAPTIC
   emit(SettingInfo::Enum(StrId::STR_VIBRATION, &CrossPointSettings::vibration,

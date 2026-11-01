@@ -30,9 +30,10 @@ constexpr int COVER_ROW_EXTRA_HEIGHT = 8;
 CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer)
     : UiAppHost(renderer), coverCache(renderer), renderer(renderer) {}
 
-void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, bool opds, bool continuing) {
+void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, bool slot, bool anki, bool continuing) {
   books = &recent;
-  hasOpds = opds;
+  hasSlot = slot;
+  hasAnki = anki;
   hasContinueReading = continuing;
   if (!recent.empty()) coverCache.begin();
   resetUi();
@@ -283,10 +284,17 @@ void CoverGridHomeUi::drawGrid(UiScreen& screen) {
 }
 
 void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
-  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon, BlocksIcon, TransferIcon, Settings2Icon};
+  // Menu order: Files, Library, Plugins/OPDS slot, Anki cards, Transfer, Settings.
+  // Optional entries are skipped, and the present ones pack together, so a tab's
+  // ordinal is also its menu index.
+  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon,         BlocksIcon,
+                                             BookIcon,   TransferIcon,      Settings2Icon};
+  static constexpr bool OPTIONAL[] = {false, false, true, true, false, false};
   int count = 0;
-  for (int i = 0; i < 5; ++i) {
-    if (i == 2 && !hasOpds) continue;
+  for (int i = 0; i < 6; ++i) {
+    if (i == 2 && !hasSlot) continue;
+    if (i == 3 && !hasAnki) continue;
+    tabIcons[count] = ICONS[i];
     auto& tab = tabItems[count];
     tab.value = books->size() + count;
     tab.selected = selected == tab.value;
@@ -303,8 +311,7 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
   tabs.iconPainter = [](fui::DrawTarget&, fui::Rect iconRect, const fui::TabItem& tab, uint8_t, void* user) {
     const auto& self = *static_cast<CoverGridHomeUi*>(user);
     const int index = tab.value - static_cast<int>(self.books->size());
-    const int icon = !self.hasOpds && index >= 2 ? index + 1 : index;
-    self.renderer.drawIcon(ICONS[icon], iconRect.x, iconRect.y, iconRect.width);
+    self.renderer.drawIcon(self.tabIcons[index], iconRect.x, iconRect.y, iconRect.width);
     return true;
   };
   // No pill fill; the underline marks the selected tab.
