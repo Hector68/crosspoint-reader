@@ -22,8 +22,8 @@
 #include "CrossPointState.h"
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
-#include "OpdsServerStore.h"
 #include "RecentBooksStore.h"
+#include "anki/AnkiCards.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookProgress.h"
@@ -33,7 +33,7 @@ int HomeActivity::getMenuItemCount() const {
   if (!recentBooks.empty()) {
     count += recentBooks.size();
   }
-  if (slotItem() != HomeMenuItem::NONE) {
+  if (hasAnkiDecks) {
     count++;
   }
   return count;
@@ -267,11 +267,7 @@ bool HomeActivity::loadRecentCovers(int coverHeight) {
 void HomeActivity::onEnter() {
   Activity::onEnter();
 
-  hasOpdsServers = OPDS_STORE.hasServers();
-  // Plugin System is the global opt-in. Once enabled, expose the Plugins entry
-  // even when no SD plugins are installed yet so Plugin Hub can be installed
-  // from inside the Plugins screen (or users can sideload plugins manually).
-  hasPlugins = SETTINGS.pluginsEnabled != 0;
+  hasAnkiDecks = AnkiCardStore::hasAnyDeck();
 
   const auto& metrics = UITheme::getInstance().getMetrics();
   if (UITheme::getInstance().hasCoverGridHome()) {
@@ -284,19 +280,15 @@ void HomeActivity::onEnter() {
   if (coverGridUi) {
     fillCoverGridFromLibrary();
     resolveGridCoverPaths();
-    const HomeMenuItem slot = slotItem();
-    coverGridUi->begin(recentBooks,
-                       slot == HomeMenuItem::PLUGINS        ? CoverGridHomeUi::SlotTab::PLUGINS
-                       : slot == HomeMenuItem::OPDS_BROWSER ? CoverGridHomeUi::SlotTab::OPDS
-                                                            : CoverGridHomeUi::SlotTab::NONE,
-                       hasContinueReading);
+    coverGridUi->begin(recentBooks, hasAnkiDecks, hasContinueReading);
   } else if (hasContinueReading &&
              (SETTINGS.uiTheme == CrossPointSettings::LYRA || SETTINGS.uiTheme == CrossPointSettings::COVER_GRID)) {
     continueReadingProgress = loadBookProgress(recentBooks.front().path);
   }
 
   const auto base = static_cast<int>(recentBooks.size());
-  selectorIndex = initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, slotItem());
+  selectorIndex =
+      initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, hasAnkiDecks);
 
   // Trigger first update
   requestUpdate();
@@ -358,18 +350,15 @@ void HomeActivity::loop() {
       return;
     }
     const int menuIndex = selectorIndex - static_cast<int>(recentBooks.size());
-    switch (indexToMenuItem(menuIndex, slotItem())) {
+    switch (indexToMenuItem(menuIndex, hasAnkiDecks)) {
       case HomeMenuItem::FILE_BROWSER:
         onFileBrowserOpen();
         break;
       case HomeMenuItem::LIBRARY:
         onLibraryOpen();
         break;
-      case HomeMenuItem::PLUGINS:
-        onPluginsOpen();
-        break;
-      case HomeMenuItem::OPDS_BROWSER:
-        onOpdsBrowserOpen();
+      case HomeMenuItem::ANKI_CARDS:
+        onAnkiOpen();
         break;
       case HomeMenuItem::FILE_TRANSFER:
         onFileTransferOpen();
@@ -584,9 +573,10 @@ void HomeActivity::render(RenderLock&&) {
                                         tr(STR_SETTINGS_TITLE)};
   std::vector<UIIcon> menuIcons = {Folder, Library, Transfer, Settings};
 
-  if (slotItem() != HomeMenuItem::NONE) {
-    menuItems.insert(menuItems.begin() + 2, hasPlugins ? tr(STR_PLUGINS) : tr(STR_OPDS_BROWSER));
-    menuIcons.insert(menuIcons.begin() + 2, hasPlugins ? Plugins : Book);
+  if (hasAnkiDecks) {
+    // Anki cards sit between Library and File transfer.
+    menuItems.insert(menuItems.begin() + 2, tr(STR_ANKI_CARDS));
+    menuIcons.insert(menuIcons.begin() + 2, Blocks);
   }
 
   if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
@@ -629,6 +619,4 @@ void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 
-void HomeActivity::onOpdsBrowserOpen() { activityManager.goToBrowser(); }
-
-void HomeActivity::onPluginsOpen() { activityManager.goToPlugins(); }
+void HomeActivity::onAnkiOpen() { activityManager.goToAnki(); }

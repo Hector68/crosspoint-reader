@@ -154,6 +154,8 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
     modeName = "Create Hotspot";
   } else if (mode == NetworkMode::OPDS_BROWSER) {
     modeName = "OPDS Browser";
+  } else if (mode == NetworkMode::PLUGINS) {
+    modeName = "Plugins";
 #if FREEINK_CAP_USB_MSC
   } else if (mode == NetworkMode::USB_DRIVE) {
     modeName = "USB Drive";
@@ -169,6 +171,17 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
       WiFi.mode(WIFI_OFF);
     }
     activityManager.goToBrowser();
+    return;
+  }
+
+  // Plugins is a row in this menu but not a network mode: it replaces this
+  // screen and brings Wi-Fi up itself when a plugin needs it.
+  if (mode == NetworkMode::PLUGINS) {
+    if (WiFi.getMode() != WIFI_MODE_NULL) {
+      WiFi.disconnect(false);
+      WiFi.mode(WIFI_OFF);
+    }
+    activityManager.goToPlugins();
     return;
   }
 

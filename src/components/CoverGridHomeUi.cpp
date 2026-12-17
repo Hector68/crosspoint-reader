@@ -10,7 +10,6 @@
 
 #include "MappedInputManager.h"
 #include "UITheme.h"
-#include "icons/blocks.h"
 #include "icons/book.h"
 #include "icons/folder.h"
 #include "icons/library.h"
@@ -33,9 +32,9 @@ int rememberedThumbHeight = 0;
 CoverGridHomeUi::CoverGridHomeUi(GfxRenderer& renderer)
     : UiAppHost(renderer), coverCache(renderer), renderer(renderer) {}
 
-void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const SlotTab slot, bool continuing) {
+void CoverGridHomeUi::begin(const std::vector<RecentBook>& recent, const bool anki, bool continuing) {
   books = &recent;
-  slotTab = slot;
+  hasAnki = anki;
   hasContinueReading = continuing;
   if (!recent.empty()) coverCache.begin();
   resetUi();
@@ -288,10 +287,14 @@ void CoverGridHomeUi::drawGrid(UiScreen& screen) {
 }
 
 void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
-  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon, BlocksIcon, TransferIcon, Settings2Icon};
+  // Menu order: Files, Library, [Anki cards], File transfer, Settings.
+  // The optional Anki entry is skipped when there are no decks, and the
+  // present tabs pack together, so a tab's ordinal is also its menu index.
+  static constexpr const uint8_t* ICONS[] = {FolderIcon, LibraryIcon, BookIcon, TransferIcon, Settings2Icon};
   int count = 0;
   for (int i = 0; i < 5; ++i) {
-    if (i == 2 && slotTab == SlotTab::NONE) continue;
+    if (i == 2 && !hasAnki) continue;
+    tabIcons[count] = ICONS[i];
     auto& tab = tabItems[count];
     tab.value = books->size() + count;
     tab.selected = selected == tab.value;
@@ -308,9 +311,7 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
   tabs.iconPainter = [](fui::DrawTarget&, fui::Rect iconRect, const fui::TabItem& tab, uint8_t, void* user) {
     const auto& self = *static_cast<CoverGridHomeUi*>(user);
     const int index = tab.value - static_cast<int>(self.books->size());
-    const int icon = self.slotTab == SlotTab::NONE && index >= 2 ? index + 1 : index;
-    const uint8_t* bitmap = icon == 2 && self.slotTab == SlotTab::OPDS ? BookIcon : ICONS[icon];
-    self.renderer.drawIcon(bitmap, iconRect.x, iconRect.y, iconRect.width);
+    self.renderer.drawIcon(self.tabIcons[index], iconRect.x, iconRect.y, iconRect.width);
     return true;
   };
   // No pill fill; the underline marks the selected tab.

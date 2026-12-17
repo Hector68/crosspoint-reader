@@ -19,10 +19,8 @@ class CoverGridHomeUi final : public UiAppHost {
   static constexpr int MAX_BOOKS = 1 + GRID_COLUMNS * GRID_ROWS;
   static_assert(MAX_BOOKS <= HomeCoverCache::MAX_COVERS);
   // What the third tab opens; NONE hides it.
-  enum class SlotTab : uint8_t { NONE, PLUGINS, OPDS };
-
   explicit CoverGridHomeUi(GfxRenderer& renderer);
-  void begin(const std::vector<RecentBook>& books, SlotTab slotTab, bool hasContinueReading);
+  void begin(const std::vector<RecentBook>& books, bool anki, bool hasContinueReading);
   void refreshCoverPaths();
   void setSelection(int selection) { selected = selection; }
   int selectedAction(const MappedInputManager& input);
@@ -55,7 +53,7 @@ class CoverGridHomeUi final : public UiAppHost {
   int selected = 0;
   int pending = -1;
   int progress = -1;
-  SlotTab slotTab = SlotTab::NONE;
+  bool hasAnki = false;
   bool hasContinueReading = false;
   char progressText[12]{};
   // Component styles and interaction tables stay off the render task's stack.
@@ -64,4 +62,6 @@ class CoverGridHomeUi final : public UiAppHost {
   freeink::ui::Rect gridBounds{};
   freeink::ui::TabBarProps tabs;
   std::array<freeink::ui::TabItem, 5> tabItems;
+  // Icon for each present tab, in tab order (a skipped entry shifts the rest).
+  std::array<const uint8_t*, 5> tabIcons{};
 };

@@ -15,6 +15,7 @@
 #include "CrossPointSettings.h"
 #include "HapticFeedback.h"
 #include "OpdsServerStore.h"
+#include "anki/AnkiDeckListActivity.h"
 #include "SdCardFontSystem.h"
 #include "boot_sleep/BootActivity.h"
 #include "boot_sleep/SleepActivity.h"
@@ -335,7 +336,18 @@ void ActivityManager::goToBrowser() {
 }
 
 void ActivityManager::goToPlugins() {
+  // Launched from File transfer: rootMode so Back returns Home with the cursor
+  // on File transfer.
   replaceActivity(std::make_unique<PluginCatalogActivity>(renderer, mappedInput, /*rootMode=*/true));
+}
+
+void ActivityManager::goToAnki() {
+  auto activity = makeUniqueNoThrow<AnkiDeckListActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("ACT", "OOM: anki deck list activity");
+    return;
+  }
+  replaceActivity(std::move(activity));
 }
 
 void ActivityManager::goToReader(std::string path, const bool allowFastInitialRefresh) {
@@ -379,10 +391,12 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
       initialMenuItem = HomeMenuItem::FILE_BROWSER;
     } else if (activityName == "Library") {
       initialMenuItem = HomeMenuItem::LIBRARY;
-    } else if (activityName == "PluginCatalog") {
-      initialMenuItem = HomeMenuItem::PLUGINS;
-    } else if (activityName == "OpdsBookBrowser") {
-      initialMenuItem = HomeMenuItem::OPDS_BROWSER;
+    } else if (activityName == "OpdsBookBrowser" || activityName == "OpdsServerList" ||
+               activityName == "PluginCatalog") {
+      // Both now live in the File transfer menu; land the cursor there.
+      initialMenuItem = HomeMenuItem::FILE_TRANSFER;
+    } else if (activityName == "AnkiDecks") {
+      initialMenuItem = HomeMenuItem::ANKI_CARDS;
     } else if (activityName == "CrossPointWebServer") {
       initialMenuItem = HomeMenuItem::FILE_TRANSFER;
     } else if (activityName == "Settings" || activityName == "SettingsList") {

@@ -18,7 +18,9 @@
 class Activity;    // forward declaration
 class RenderLock;  // forward declaration
 
-enum class HomeMenuItem { NONE, FILE_BROWSER, LIBRARY, PLUGINS, OPDS_BROWSER, FILE_TRANSFER, SETTINGS_MENU };
+// ANKI_CARDS is a Home row of its own, shown only when card decks are present.
+// The OPDS browser and Plugins live in the File transfer menu, not on Home.
+enum class HomeMenuItem { NONE, FILE_BROWSER, LIBRARY, ANKI_CARDS, FILE_TRANSFER, SETTINGS_MENU };
 
 /**
  * ActivityManager
@@ -93,6 +95,7 @@ class ActivityManager {
   void goToLibrary();
   void goToBrowser();
   void goToPlugins();
+  void goToAnki();
   void goToReader(std::string path, bool allowFastInitialRefresh = false);
   void goToSleep(bool fromTimeout = false);
   void goToBoot();
